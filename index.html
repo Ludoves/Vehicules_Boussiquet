@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Véhicules Boussiquet</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#f6f5f2;--card:#fff;--tx:#1d1d1b;--mut:#6b6a66;--ac:#F7910F;--ln:#e2e0da;--ok:#2f7d4f;--bad:#b3261e;--bar:#FDDA06;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#171716;--card:#232321;--tx:#f0efeb;--mut:#a3a29c;--ac:#F7910F;--ln:#38372f;--ok:#6cc08b;--bad:#f2867f;--bar:#8a6a00;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#171716;--card:#232321;--tx:#f0efeb;--mut:#a3a29c;--ac:#F7910F;--ln:#38372f;--ok:#6cc08b;--bad:#f2867f;--bar:#8a6a00;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;max-width:900px;margin:0 auto;padding:12px}
+h1{font-size:20px;margin:4px 0 10px}h2{font-size:16px;margin:16px 0 8px}
+nav{display:flex;gap:6px;overflow-x:auto;margin-bottom:12px}
+nav button{flex:none;padding:9px 14px;border:1px solid var(--ln);background:var(--card);color:var(--tx);border-radius:20px;font:inherit}
+nav button.on{background:var(--ac);color:#1d1d1b;border-color:var(--ac)}
+.card{background:var(--card);border:1px solid var(--ln);border-radius:12px;padding:12px;margin-bottom:12px}
+label{display:block;font-size:13px;color:var(--mut);margin:8px 0 3px}
+input,select,textarea{width:100%;padding:10px;border:1px solid var(--ln);border-radius:8px;background:var(--bg);color:var(--tx);font:inherit}
+button.p{margin-top:12px;padding:11px 16px;border:0;border-radius:8px;background:var(--ac);color:#1d1d1b;font:inherit;font-weight:700}
+button.s{padding:8px 12px;border:1px solid var(--ln);border-radius:8px;background:var(--card);color:var(--tx);font:inherit;font-size:14px}
+.row{display:flex;gap:8px}.row>*{flex:1}
+.msg{margin-top:8px;font-size:14px}.bad{color:var(--bad)}.ok{color:var(--ok)}
+.mut{color:var(--mut);font-size:14px}
+.item{padding:9px 0;border-top:1px solid var(--ln)}.item:first-child{border-top:0}
+.tl{overflow-x:auto;border:1px solid var(--ln);border-radius:12px;background:var(--card)}
+.tl .in{position:relative;min-width:max-content}
+.hd,.vr{display:flex;height:44px;border-top:1px solid var(--ln);position:relative}
+.hd{height:38px;border-top:0}
+.lb{position:sticky;left:0;z-index:3;width:96px;flex:none;background:var(--card);padding:6px;font-size:13px;font-weight:600;border-right:1px solid var(--ln);overflow:hidden}
+.dc{width:56px;flex:none;font-size:11px;text-align:center;color:var(--mut);border-left:1px solid var(--ln);padding-top:4px}
+.dc.td{background:rgba(247,145,15,.16);color:var(--tx);font-weight:700}
+.vr .dc{height:100%}
+.bk{position:absolute;top:6px;height:32px;background:var(--bar);color:var(--tx);border:1px solid var(--ac);border-radius:6px;font-size:11px;padding:2px 4px;overflow:hidden;white-space:nowrap;z-index:2;line-height:1.2}
+.tag{display:inline-block;font-size:12px;padding:1px 8px;border-radius:10px;border:1px solid var(--ln);color:var(--mut)}
+</style>
+<link rel="manifest" href="manifest.json"><link rel="icon" href="icon.svg"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="theme-color" content="#F7910F"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Véhicules">
+</head>
+<body>
+<h1><img src="icon.svg" width="34" height="34" alt="" style="vertical-align:middle;margin-right:8px"><span style="vertical-align:middle">Véhicules Boussiquet</span></h1>
+<div id="lg" class="card"><label>Code d’accès</label><input id="lc" type="password" autocomplete="current-password"><button class="p" id="lgo">Entrer</button><div class="msg bad" id="lmsg"></div></div>
+<div id="app" hidden><div id="al"></div><nav id="nav"></nav><div id="mebar" class="mut" hidden style="margin-bottom:10px">Administrateur : <select id="mes" style="width:auto;display:inline-block"></select> <span>(pour tracer vos suppressions)</span></div>
+<div id="load" class="mut">Chargement…</div>
+
+<section id="t-plan"><div class="tl"><div class="in" id="tl"></div></div>
+<p class="mut">Faites défiler vers la droite pour les jours suivants. Touchez une réservation pour voir le détail.</p>
+<div class="card" id="detail" hidden></div></section>
+
+<section id="t-res" hidden><div class="card">
+<label>Qui ?</label><select id="bs"></select>
+<label>Véhicule</label><select id="bv"></select>
+<div class="row"><div><label>Début</label><input type="datetime-local" id="b1"></div><div><label>Fin</label><input type="datetime-local" id="b2"></div></div>
+<label>Motif / destination</label><input id="bm" placeholder="Chantier, livraison…">
+<div class="row"><button class="s" id="now" style="margin-top:12px">Maintenant (jusqu’à ce soir)</button><button class="p" id="bgo">Réserver</button></div>
+<div class="msg" id="bmsg"></div></div></section>
+
+<section id="t-veh" hidden>
+<div class="card"><label>Véhicule</label><select id="hv"></select></div>
+<div class="card"><h2 style="margin-top:0">Signaler un problème</h2>
+<div class="row"><div><label>Type</label><select id="it"><option>Nettoyage</option><option>Réparation</option><option>Pneus / niveaux</option><option>Autre</option></select></div><div><label>Signalé par</label><select id="is"></select></div></div>
+<label>Description</label><input id="id" placeholder="Ex. voyant moteur allumé">
+<button class="p" id="igo">Signaler</button><div class="msg" id="imsg"></div></div>
+<div class="card"><h2 style="margin-top:0">À traiter</h2><div id="il"></div></div>
+<div class="card"><h2 style="margin-top:0">Historique d’utilisation</h2><div id="hl"></div></div></section>
+
+<section id="t-ent" hidden>
+<div class="card"><label>Véhicule (toutes ses opérations s’affichent plus bas)</label><select id="mv"></select><div class="mut" id="mh" style="margin-top:6px"></div>
+<div class="row"><div><label>Date</label><input type="date" id="md"></div><div><label>Kilométrage</label><input type="number" inputmode="numeric" id="mk"></div></div>
+<label>Nature de l’entretien</label><input id="mn" list="mnl" placeholder="Vidange, freins, contrôle technique…"><datalist id="mnl"><option value="Vidange"><option value="Freins"><option value="Pneus"><option value="Courroie"><option value="Batterie"><option value="Contrôle technique"></datalist>
+<label>Notes</label><textarea id="mt" rows="2"></textarea>
+<label>Prochain contrôle technique (à renseigner si CT fait)</label><input type="date" id="mc"><button class="p" id="mgo">Enregistrer l’entretien</button><div class="msg" id="mmsg"></div></div>
+<div class="card"><h2 style="margin-top:0">Historique des entretiens</h2><div id="ml"></div></div></section>
+
+<section id="t-log" hidden><div class="card"><label>Véhicule</label><select id="lv"></select></div><div class="card"><h2 style="margin-top:0">Journal des réservations</h2><div id="ll"></div></div></section>
+<section id="t-set" hidden>
+<div class="card"><h2 style="margin-top:0">Véhicules</h2><div class="row"><input id="vn" placeholder="Nom (ex. Master blanc)"><input id="vp" placeholder="Plaque"></div><label>Prochain contrôle technique</label><input type="date" id="vc"><button class="p" id="vgo">Ajouter</button><div id="vl"></div></div>
+<div class="card"><h2 style="margin-top:0">Personnel</h2><input id="sn" placeholder="Prénom Nom"><button class="p" id="sgo">Ajouter</button><div id="sl"></div></div></section>
+
+</div>
+<script src="config.js"></script>
+<script>
+(function(){
+var S={vehicles:[],staff:[],bookings:[],issues:[],maint:[],log:[]},admin=false,code=null,poll=null,sel=null,tab="plan",got={},armed=null;
+var $=function(i){return document.getElementById(i)};
+var DAY=864e5,W=56;
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+function fd(t){return new Date(t).toLocaleString("fr-FR",{weekday:"short",day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})}
+function fday(t){return new Date(t).toLocaleDateString("fr-FR",{day:"2-digit",month:"2-digit",year:"numeric"})}
+function loc(t){var d=new Date(t-new Date(t).getTimezoneOffset()*6e4);return d.toISOString().slice(0,16)}
+function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,7)}
+function vname(id){var v=S.vehicles.find(function(x){return x.id===id});return v?v.name+(v.plate?" · "+v.plate:""):"Véhicule supprimé"}
+function sname(id){var s=S.staff.find(function(x){return x.id===id});return s?s.name:"?"}
+function opts(el,list,f,keep){var cur=keep||el.value;el.innerHTML=list.map(function(x){return'<option value="'+esc(x.id)+'">'+esc(f(x))+"</option>"}).join("")||'<option value="">— vide —</option>';if(cur&&list.some(function(x){return x.id===cur}))el.value=cur}
+function rpc(fn,a){var C=window.CFG||{},k=C.SUPABASE_KEY||"";if(!C.SUPABASE_URL||!k||C.SUPABASE_URL.indexOf("VOTRE")>=0||k.indexOf("VOTRE")>=0)return Promise.reject("config");
+var h={"Content-Type":"application/json",apikey:k};if(k.indexOf("eyJ")===0)h.Authorization="Bearer "+k;
+return fetch(C.SUPABASE_URL+"/rest/v1/rpc/"+fn,{method:"POST",headers:h,body:JSON.stringify(Object.assign({p_code:code},a))}).then(function(r){if(!r.ok)return r.text().then(function(t){var m="";try{m=JSON.parse(t).message||""}catch(e){}throw {http:r.status,msg:m}});return r.json()}).then(function(d){if(d&&d.error){if(d.error==="none"){logout();throw "code"}throw d.error}return d})}
+function put(path,id,data){var o=Object.assign({id:id},data);
+if(path==="bookings")return rpc("app_book",{j:o}).then(load);
+if(path==="issues")return rpc("app_issue",{p_op:o.done?"done":"add",j:o}).then(load);
+return rpc("app_admin",{p_op:{vehicles:"vehicle_save",staff:"staff_save",maintenance:"maint_save"}[path],j:o}).then(load)}
+function load(){return rpc("app_data",{}).then(function(d){["vehicles","staff","bookings","issues"].forEach(function(k){S[k]=d[k]||[]});S.maint=d.maintenance||[];S.log=d.log||[];admin=d.role==="admin";["vehicles","staff"].forEach(function(k){S[k].sort(function(a,b){return a.name.localeCompare(b.name)})});got={vehicles:1,staff:1,bookings:1};render()})}
+function detail(){var d=$("detail"),b=sel&&S.bookings.find(function(x){return x.id===sel});if(!b){d.hidden=true;return}d.hidden=false;d.innerHTML="<b>"+esc(vname(b.v))+"</b><br>"+esc(sname(b.p))+" · "+esc(b.m)+'<div class="mut">'+fd(b.s)+" → "+fd(b.e)+"</div>"+(admin?delBtn("bookings",b.id):"")}
+function journal(){if(!admin)return;var v=$("lv").value;$("ll").innerHTML=S.log.filter(function(x){return !v||x.v===v}).map(function(x){var d=x.action==="suppression";return'<div class="item">'+(d?"🗑️ <b>Supprimée</b>":"➕ <b>Créée</b>")+" · "+esc(vname(x.v))+"<br>"+esc(sname(x.p))+" · "+esc(x.m)+'<div class="mut">'+fd(x.s)+" → "+fd(x.e)+'</div><div class="mut">'+(d?"Supprimée":"Créée")+" le "+new Date(x.ts).toLocaleString("fr-FR")+(d&&x.by_id?" par "+esc(sname(x.by_id)):"")+"</div></div>"}).join("")||'<div class="mut">Aucune entrée.</div>'}
+function alerts(){var h="",n=Date.now();S.vehicles.forEach(function(v){if(!v.ct)return;var d=Math.ceil((new Date(v.ct).getTime()-n)/DAY);if(d<=60)h+='<div class="card" style="border-color:var(--bad)">⚠️ <b>'+esc(v.name)+"</b> — contrôle technique "+(d<0?"dépassé de "+(-d)+" j":d===0?"aujourd’hui":"dans "+d+" j")+" ("+esc(v.ct)+")</div>"});$("al").innerHTML=h}
+function del(path,id,key){if(path==="bookings"&&!$("mes").value){alert("Choisissez d’abord votre nom dans la liste « Administrateur » en haut de l’écran.");return}if(armed!==key){armed=key;render();setTimeout(function(){armed=null;render()},4000);return}armed=null;(path==="bookings"?rpc("app_del_booking",{p_id:id,p_by:$("mes").value||null}):rpc("app_admin",{p_op:{vehicles:"vehicle_del",staff:"staff_del",maintenance:"maint_del"}[path],j:{id:id}})).then(load).catch(function(){})}
+function delBtn(path,id){var k=path+id;return'<button class="s" data-del="'+path+'|'+id+'|'+k+'">'+(armed===k?"Confirmer ?":"Supprimer")+"</button>"}
+
+function nav(){if(!admin&&(tab==="ent"||tab==="set"||tab==="log"))tab="plan";var t=[["plan","Planning"],["res","Réserver"],["veh","Véhicules"]];if(admin)t.push(["ent","Entretiens 🔒"],["log","Journal 🔒"],["set","Réglages 🔒"]);t.push(["out","Quitter"]);
+$("nav").innerHTML=t.map(function(x){return'<button data-t="'+x[0]+'" class="'+(tab===x[0]?"on":"")+'">'+x[1]+"</button>"}).join("");
+["plan","res","veh","ent","set","log"].forEach(function(k){$("t-"+k).hidden=tab!==k})}
+
+function timeline(){var t0=new Date();t0.setHours(0,0,0,0);t0=t0.getTime()-2*DAY;var n=24,h='<div class="hd"><div class="lb"></div>';
+for(var i=0;i<n;i++){var d=new Date(t0+i*DAY);h+='<div class="dc'+(t0+i*DAY===t0+2*DAY?" td":"")+'">'+d.toLocaleDateString("fr-FR",{weekday:"short"})+"<br>"+d.getDate()+"/"+(d.getMonth()+1)+"</div>"}
+h+="</div>";
+if(!S.vehicles.length)h+='<div class="vr"><div class="lb"></div><div class="mut" style="padding:12px">Aucun véhicule. Ajoutez-en dans Réglages.</div></div>';
+S.vehicles.forEach(function(v){h+='<div class="vr"><div class="lb">'+esc(v.name)+'<br><span class="mut" style="font-size:11px;font-weight:400">'+esc(v.plate)+"</span></div>";
+for(var i=0;i<n;i++)h+='<div class="dc"></div>';
+S.bookings.filter(function(b){return b.v===v.id&&b.e>t0&&b.s<t0+n*DAY}).forEach(function(b){
+var l=96+Math.max(0,(b.s-t0)/DAY*W),r=96+Math.min(n*W,(b.e-t0)/DAY*W);
+h+='<div class="bk" data-b="'+esc(b.id)+'" style="left:'+l+"px;width:"+Math.max(18,r-l)+'px">'+esc(sname(b.p))+"<br>"+esc(b.m)+"</div>"});
+h+="</div>"});
+$("tl").innerHTML=h}
+
+function history(){var v=$("hv").value;
+var iss=S.issues.filter(function(x){return x.v===v&&!x.done}).sort(function(a,b){return b.t-a.t});
+$("il").innerHTML=iss.map(function(x){return'<div class="item"><span class="tag">'+esc(x.k)+"</span> "+esc(x.d)+'<div class="mut">'+esc(sname(x.p))+" · "+fday(x.t)+'</div><button class="s" data-done="'+esc(x.id)+'">Traité ✓</button></div>'}).join("")||'<div class="mut">Rien à signaler.</div>';
+var bk=S.bookings.filter(function(b){return b.v===v}).sort(function(a,b){return b.s-a.s});
+$("hl").innerHTML=bk.map(function(b){return'<div class="item"><b>'+esc(sname(b.p))+"</b> · "+esc(b.m)+'<div class="mut">'+fd(b.s)+" → "+fd(b.e)+"</div>"+(admin?delBtn("bookings",b.id):"")+"</div>"}).join("")||'<div class="mut">Aucune utilisation enregistrée.</div>'}
+
+function maint(){if(!admin)return;var v=$("mv").value;var cnt=S.maint.filter(function(m){return m.v===v}).length,vv=S.vehicles.find(function(x){return x.id===v});$("mh").textContent=vv?cnt+" opération(s) · prochain CT : "+(vv.ct||"non renseigné"):"";
+$("ml").innerHTML=S.maint.filter(function(m){return m.v===v}).sort(function(a,b){return b.d.localeCompare(a.d)}).map(function(m){return'<div class="item"><b>'+esc(m.n)+'</b> <span class="mut">'+esc(m.d)+(m.k?" · "+esc(m.k)+" km":"")+"</span>"+(m.t?'<div class="mut">'+esc(m.t)+"</div>":"")+delBtn("maintenance",m.id)+"</div>"}).join("")||'<div class="mut">Aucun entretien enregistré.</div>'}
+
+function settings(){if(!admin)return;
+$("vl").innerHTML=S.vehicles.map(function(v){return'<div class="item">'+esc(v.name)+" · "+esc(v.plate)+'<br><span class="mut">Prochain CT :</span> <input type="date" style="width:auto" data-ct="'+esc(v.id)+'" value="'+esc(v.ct||"")+'"> '+delBtn("vehicles",v.id)+"</div>"}).join("");
+$("sl").innerHTML=S.staff.map(function(s){return'<div class="item">'+esc(s.name)+" "+delBtn("staff",s.id)+"</div>"}).join("")}
+
+function render(){$("load").hidden=!!(got.vehicles&&got.staff&&got.bookings);
+var vf=function(v){return v.name+(v.plate?" · "+v.plate:"")};
+["bv","hv","mv"].forEach(function(i){opts($(i),S.vehicles,vf)});
+opts($("bs"),S.staff,function(s){return s.name});opts($("is"),S.staff,function(s){return s.name});var me="";try{me=$("mes").value||localStorage.getItem("vme")||""}catch(e){}opts($("mes"),[{id:"",name:"— Qui êtes-vous ? —"}].concat(S.staff),function(s){return s.name},me);opts($("lv"),[{id:"",name:"Tous les véhicules"}].concat(S.vehicles),function(v){return v.name});
+nav();$("mebar").hidden=!admin;alerts();timeline();history();maint();settings();journal();detail()}
+
+
+document.addEventListener("click",function(e){var t=e.target.closest("[data-t],[data-b],[data-del],[data-done]");if(!t)return;
+if(t.dataset.t==="out"){logout();return}
+if(t.dataset.t){tab=t.dataset.t;armed=null;render();return}
+if(t.dataset.b){sel=t.dataset.b;detail();return}
+if(t.dataset.del){var p=t.dataset.del.split("|");del(p[0],p[1],p[2]);return}
+if(t.dataset.done){var x=S.issues.find(function(i){return i.id===t.dataset.done});if(x)put("issues",x.id,Object.assign({},x,{done:true,dt:Date.now()})).catch(function(){})}});
+
+$("hv").onchange=history;$("lv").onchange=journal;$("mv").onchange=maint;
+function now(){var a=new Date(),b=new Date();b.setHours(18,0,0,0);if(b<=a)b=new Date(a.getTime()+36e5*3);$("b1").value=loc(a.getTime());$("b2").value=loc(b.getTime())}
+$("now").onclick=now;now();
+function msg(id,t,ok){var m=$(id);m.textContent=t;m.className="msg "+(ok?"ok":"bad")}
+$("bgo").onclick=function(){var s=new Date($("b1").value).getTime(),e=new Date($("b2").value).getTime(),v=$("bv").value,p=$("bs").value;
+if(!v||!p)return msg("bmsg","Choisissez une personne et un véhicule.");
+if(!(e>s))return msg("bmsg","La fin doit être après le début.");
+var c=S.bookings.find(function(b){return b.v===v&&b.s<e&&b.e>s});
+if(c)return msg("bmsg","Déjà réservé par "+sname(c.p)+" ("+fd(c.s)+" → "+fd(c.e)+").");
+put("bookings",uid(),{v:v,p:p,s:s,e:e,m:$("bm").value.trim()||"—"}).then(function(){msg("bmsg","Réservation enregistrée.",1);$("bm").value="";tab="plan";render()}).catch(function(e){msg("bmsg",e==="conflit"?"Créneau déjà pris à l’instant par quelqu’un d’autre.":"Échec de l’enregistrement.")})};
+$("igo").onclick=function(){var d=$("id").value.trim();if(!$("hv").value||!d)return msg("imsg","Décrivez le problème.");
+put("issues",uid(),{v:$("hv").value,p:$("is").value,k:$("it").value,d:d,t:Date.now(),done:false}).then(function(){$("id").value="";msg("imsg","Signalé.",1)}).catch(function(){msg("imsg","Échec.")})};
+$("mgo").onclick=function(){var n=$("mn").value.trim();if(!$("mv").value||!n||!$("md").value)return msg("mmsg","Date et nature requises.");
+put("maintenance",uid(),{v:$("mv").value,d:$("md").value,k:$("mk").value,n:n,t:$("mt").value.trim()}).then(function(){var mc=$("mc").value,vv=S.vehicles.find(function(x){return x.id===$("mv").value});if(mc&&vv)put("vehicles",vv.id,Object.assign({},vv,{ct:mc}));$("mc").value="";$("mn").value="";$("mt").value="";msg("mmsg","Entretien enregistré.",1)}).catch(function(){msg("mmsg","Échec.")})};
+$("vgo").onclick=function(){var n=$("vn").value.trim();if(!n)return;put("vehicles",uid(),{name:n,plate:$("vp").value.trim(),ct:$("vc").value});$("vn").value="";$("vp").value="";$("vc").value=""};
+$("sgo").onclick=function(){var n=$("sn").value.trim();if(!n)return;put("staff",uid(),{name:n});$("sn").value=""};
+$("md").value=loc(Date.now()).slice(0,10);
+
+document.addEventListener("change",function(e){var c=e.target.dataset&&e.target.dataset.ct;if(!c)return;var v=S.vehicles.find(function(x){return x.id===c});if(v)put("vehicles",v.id,Object.assign({},v,{ct:e.target.value})).catch(function(){})});
+function logout(){try{localStorage.removeItem("vc")}catch(e){}code=null;admin=false;tab="plan";S.maint=[];S.log=[];$("lg").hidden=false;$("app").hidden=true}
+function enter(){$("lg").hidden=true;$("app").hidden=false;load().catch(function(){});if(!poll)poll=setInterval(function(){if(code&&!document.hidden)load().catch(function(){})},15000)}
+$("lgo").onclick=function(){var c=$("lc").value.trim();if(!c)return;code=c;rpc("app_data",{}).then(function(){try{localStorage.setItem("vc",c)}catch(e){}$("lc").value="";enter()}).catch(function(e){code=null;msg("lmsg",e==="code"?"Code incorrect.":e==="throttle"?"Trop d’essais, réessayez dans quelques minutes.":e==="config"?"Configuration manquante (fichier config.js).":e&&e.http?"Erreur "+e.http+" de la base : "+(e.msg||"sans détail"):"Connexion impossible (réseau ou adresse incorrecte).")})};
+$("mes").onchange=function(){try{localStorage.setItem("vme",$("mes").value)}catch(e){}};
+try{code=localStorage.getItem("vc")}catch(e){}
+if(code)enter();
+})();
+</script>
+</body>
+</html>
