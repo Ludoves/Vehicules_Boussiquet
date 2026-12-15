@@ -27,13 +27,15 @@ button.s{padding:8px 12px;border:1px solid var(--ln);border-radius:8px;backgroun
 .item{padding:9px 0;border-top:1px solid var(--ln)}.item:first-child{border-top:0}
 .tl{overflow-x:auto;border:1px solid var(--ln);border-radius:12px;background:var(--card)}
 .tl .in{position:relative;min-width:max-content}
-.hd,.vr{display:flex;height:44px;border-top:1px solid var(--ln);position:relative}
+.hd,.vr{display:flex;height:60px;border-top:1px solid var(--ln);position:relative}
 .hd{height:38px;border-top:0}
-.lb{position:sticky;left:0;z-index:3;width:96px;flex:none;background:var(--card);padding:6px;font-size:13px;font-weight:600;border-right:1px solid var(--ln);overflow:hidden}
-.dc{width:56px;flex:none;font-size:11px;text-align:center;color:var(--mut);border-left:1px solid var(--ln);padding-top:4px}
+.lb{position:sticky;left:0;z-index:3;width:118px;flex:none;background:var(--card);padding:4px 6px;line-height:1.2;font-size:13px;font-weight:600;border-right:1px solid var(--ln);overflow:hidden}
+.dc{width:84px;flex:none;font-size:11px;text-align:center;color:var(--mut);border-left:1px solid var(--ln);padding-top:4px}
 .dc.td{background:rgba(247,145,15,.16);color:var(--tx);font-weight:700}
 .vr .dc{height:100%}
-.bk{position:absolute;top:6px;height:32px;background:var(--bar);color:var(--tx);border:1px solid var(--ac);border-radius:6px;font-size:11px;padding:2px 4px;overflow:hidden;white-space:nowrap;z-index:2;line-height:1.2}
+.bk{position:absolute;top:5px;height:50px;background:var(--bar);color:var(--tx);border:1px solid var(--ac);border-radius:6px;font-size:12px;font-weight:600;padding:3px 5px;overflow:hidden;white-space:nowrap;z-index:2;line-height:1.2}
+.pl{display:inline-block;border:1px solid var(--ln);border-radius:4px;padding:0 5px;margin-top:2px;font:600 12px ui-monospace,Menlo,Consolas,monospace;letter-spacing:.5px}
+.s.on{background:var(--ac);color:#1d1d1b;border-color:var(--ac)}
 .tag{display:inline-block;font-size:12px;padding:1px 8px;border-radius:10px;border:1px solid var(--ln);color:var(--mut)}
 </style>
 <link rel="manifest" href="manifest.json"><link rel="icon" href="icon.svg"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="theme-color" content="#F7910F"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Véhicules">
@@ -44,8 +46,10 @@ button.s{padding:8px 12px;border:1px solid var(--ln);border-radius:8px;backgroun
 <div id="app" hidden><div id="al"></div><nav id="nav"></nav><div id="mebar" class="mut" hidden style="margin-bottom:10px">Administrateur : <select id="mes" style="width:auto;display:inline-block"></select> <span>(pour tracer vos suppressions)</span></div>
 <div id="load" class="mut">Chargement…</div>
 
-<section id="t-plan"><div class="tl"><div class="in" id="tl"></div></div>
-<p class="mut">Faites défiler vers la droite pour les jours suivants. Touchez une réservation pour voir le détail.</p>
+<section id="t-plan"><div class="row" style="margin-bottom:10px"><button class="s" id="pvj">Jour</button><button class="s" id="pvf">Frise</button></div>
+<div id="dayv" hidden><div class="row" style="margin-bottom:8px"><button class="s" id="dprev">◀</button><button class="s" id="dtoday">Aujourd’hui</button><button class="s" id="dnext">▶</button></div><input type="date" id="dd" style="margin-bottom:6px"><div class="mut" id="dlab" style="text-align:center;margin-bottom:8px"></div><div id="dl"></div></div>
+<div id="friv"><div class="tl"><div class="in" id="tl"></div></div>
+<p class="mut">Faites défiler vers la droite pour les jours suivants. Touchez une réservation pour voir le détail.</p></div>
 <div class="card" id="detail" hidden></div></section>
 
 <section id="t-res" hidden><div class="card" id="bedit" hidden style="border-color:var(--ac)">✏️ Modification d’une réservation existante <button class="s" id="bcancel" style="margin-left:8px">Annuler</button></div><div class="card">
@@ -83,9 +87,9 @@ button.s{padding:8px 12px;border:1px solid var(--ln);border-radius:8px;backgroun
 <script src="config.js"></script>
 <script>
 (function(){
-var S={vehicles:[],staff:[],bookings:[],issues:[],maint:[],log:[]},admin=false,code=null,poll=null,sel=null,editId=null,tab="plan",got={},armed=null;
+var S={vehicles:[],staff:[],bookings:[],issues:[],maint:[],log:[]},admin=false,code=null,poll=null,sel=null,editId=null,pv=window.innerWidth<700?"j":"f",pd=(function(){var x=new Date();x.setHours(0,0,0,0);return x.getTime()})(),tab="plan",got={},armed=null;
 var $=function(i){return document.getElementById(i)};
-var DAY=864e5,W=56;
+var DAY=864e5,W=84,LB=118;
 function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
 function fd(t){return new Date(t).toLocaleString("fr-FR",{weekday:"short",day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})}
 function fday(t){return new Date(t).toLocaleDateString("fr-FR",{day:"2-digit",month:"2-digit",year:"numeric"})}
@@ -103,6 +107,14 @@ if(path==="issues")return rpc("app_issue",{p_op:o.done?"done":"add",j:o}).then(l
 return rpc("app_admin",{p_op:{vehicles:"vehicle_save",staff:"staff_save",maintenance:"maint_save"}[path],j:o}).then(load)}
 function load(){return rpc("app_data",{}).then(function(d){["vehicles","staff","bookings","issues"].forEach(function(k){S[k]=d[k]||[]});S.maint=d.maintenance||[];S.log=d.log||[];admin=d.role==="admin";["vehicles","staff"].forEach(function(k){S[k].sort(function(a,b){return a.name.localeCompare(b.name)})});got={vehicles:1,staff:1,bookings:1};render()})}
 function detail(){var d=$("detail"),b=sel&&S.bookings.find(function(x){return x.id===sel});if(!b){d.hidden=true;return}d.hidden=false;d.innerHTML="<b>"+esc(vname(b.v))+"</b><br>"+esc(sname(b.p))+" · "+esc(b.m)+'<div class="mut">'+fd(b.s)+" → "+fd(b.e)+"</div>"+(admin?editBtn(b.id)+" "+delBtn("bookings",b.id):"")}
+function nm2(id){var n=sname(id).trim().split(/\s+/);return esc(n[0])+"<br>"+esc(n.slice(1).join(" "))}
+function ft(t){return new Date(t).toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"})}
+function stepDay(k){var x=new Date(pd);x.setDate(x.getDate()+k);x.setHours(0,0,0,0);pd=x.getTime();render()}
+function dayview(){var j=pv==="j";$("dayv").hidden=!j;$("friv").hidden=j;$("pvf").className="s"+(j?"":" on");$("pvj").className="s"+(j?" on":"");if(!j)return;
+var d0=pd,nx=new Date(d0);nx.setDate(nx.getDate()+1);var d1=nx.getTime(),t=new Date();t.setHours(0,0,0,0);$("dd").value=loc(d0).slice(0,10);
+$("dlab").textContent=new Date(d0).toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"long"})+(d0===t.getTime()?" (aujourd’hui)":"");
+$("dl").innerHTML=S.vehicles.map(function(v){var L=S.bookings.filter(function(b){return b.v===v.id&&b.s<d1&&b.e>d0}).sort(function(a,b){return a.s-b.s});
+return'<div class="card" style="margin-bottom:8px"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><div><b>'+esc(v.name)+'</b><br><span class="pl">'+esc(v.plate)+'</span></div><span class="tag" style="'+(L.length?"border-color:var(--ac);color:var(--tx)":"color:var(--ok);border-color:var(--ok)")+'">'+(L.length?"Réservé":"Libre")+"</span></div>"+L.map(function(b){return'<div class="item"><b>'+esc(sname(b.p))+"</b> · "+(b.s<d0?"depuis "+fd(b.s):ft(b.s))+" → "+(b.e>d1?"jusqu’au "+fd(b.e):ft(b.e))+(b.m&&b.m!=="—"?'<div class="mut">'+esc(b.m)+"</div>":"")+(admin?"<div>"+editBtn(b.id)+" "+delBtn("bookings",b.id)+"</div>":"")+"</div>"}).join("")+"</div>"}).join("")||'<div class="mut">Aucun véhicule.</div>'}
 function editBtn(id){return'<button class="s" data-edit="'+esc(id)+'">Modifier</button>'}
 function dayMode(){var j=$("bj").checked;$("brow").hidden=j;$("bday").hidden=!j;if(j&&!$("b0").value)$("b0").value=loc(Date.now()).slice(0,10)}
 function endEdit(){editId=null;$("bgo").textContent="Réserver";$("bedit").hidden=true}
@@ -116,15 +128,15 @@ function nav(){if(!admin&&(tab==="ent"||tab==="set"||tab==="log"))tab="plan";var
 $("nav").innerHTML=t.map(function(x){return'<button data-t="'+x[0]+'" class="'+(tab===x[0]?"on":"")+'">'+x[1]+"</button>"}).join("");
 ["plan","res","veh","ent","set","log"].forEach(function(k){$("t-"+k).hidden=tab!==k})}
 
-function timeline(){var t0=new Date();t0.setHours(0,0,0,0);t0=t0.getTime()-2*DAY;var n=24,h='<div class="hd"><div class="lb"></div>';
+function timeline(){var t0=new Date();t0.setHours(0,0,0,0);t0=t0.getTime()-2*DAY;var n=24,px=function(t){var d=Math.floor((t-t0)/DAY);if(d<0)return 0;if(d>=n)return n*W;var dd=new Date(t0);dd.setDate(dd.getDate()+d);var hh=(t-dd.getTime())/36e5;return (d+Math.min(1,Math.max(0,(hh-6)/14)))*W},h='<div class="hd"><div class="lb"></div>';
 for(var i=0;i<n;i++){var d=new Date(t0+i*DAY);h+='<div class="dc'+(t0+i*DAY===t0+2*DAY?" td":"")+'">'+d.toLocaleDateString("fr-FR",{weekday:"short"})+"<br>"+d.getDate()+"/"+(d.getMonth()+1)+"</div>"}
 h+="</div>";
 if(!S.vehicles.length)h+='<div class="vr"><div class="lb"></div><div class="mut" style="padding:12px">Aucun véhicule. Ajoutez-en dans Réglages.</div></div>';
-S.vehicles.forEach(function(v){h+='<div class="vr"><div class="lb">'+esc(v.name)+'<br><span class="mut" style="font-size:11px;font-weight:400">'+esc(v.plate)+"</span></div>";
+S.vehicles.forEach(function(v){h+='<div class="vr"><div class="lb">'+esc(v.name)+'<br><span class="pl">'+esc(v.plate)+"</span></div>";
 for(var i=0;i<n;i++)h+='<div class="dc"></div>';
 S.bookings.filter(function(b){return b.v===v.id&&b.e>t0&&b.s<t0+n*DAY}).forEach(function(b){
-var l=96+Math.max(0,(b.s-t0)/DAY*W),r=96+Math.min(n*W,(b.e-t0)/DAY*W);
-h+='<div class="bk" data-b="'+esc(b.id)+'" style="left:'+l+"px;width:"+Math.max(18,r-l)+'px">'+esc(sname(b.p))+"<br>"+esc(b.m)+"</div>"});
+var l=LB+px(b.s),r=LB+px(b.e);
+h+='<div class="bk" data-b="'+esc(b.id)+'" style="left:'+l+"px;width:"+Math.max(30,r-l)+'px">'+nm2(b.p)+"</div>"});
 h+="</div>"});
 $("tl").innerHTML=h}
 
@@ -145,7 +157,7 @@ function render(){$("load").hidden=!!(got.vehicles&&got.staff&&got.bookings);
 var vf=function(v){return v.name+(v.plate?" · "+v.plate:"")};
 ["bv","hv","mv"].forEach(function(i){opts($(i),S.vehicles,vf)});
 opts($("bs"),S.staff,function(s){return s.name});opts($("is"),S.staff,function(s){return s.name});var me="";try{me=$("mes").value||localStorage.getItem("vme")||""}catch(e){}opts($("mes"),[{id:"",name:"— Qui êtes-vous ? —"}].concat(S.staff),function(s){return s.name},me);opts($("lv"),[{id:"",name:"Tous les véhicules"}].concat(S.vehicles),function(v){return v.name});
-nav();$("mebar").hidden=!admin;alerts();timeline();history();maint();settings();journal();detail()}
+nav();$("mebar").hidden=!admin;alerts();timeline();dayview();history();maint();settings();journal();detail()}
 
 
 document.addEventListener("click",function(e){var t=e.target.closest("[data-t],[data-b],[data-del],[data-done],[data-edit]");if(!t)return;if(t.dataset.edit){startEdit(t.dataset.edit);return}
@@ -157,7 +169,7 @@ if(t.dataset.done){var x=S.issues.find(function(i){return i.id===t.dataset.done}
 
 $("hv").onchange=history;$("lv").onchange=journal;$("mv").onchange=maint;
 function now(){$("bj").checked=false;dayMode();var a=new Date(),b=new Date();b.setHours(18,0,0,0);if(b<=a)b=new Date(a.getTime()+36e5*3);$("b1").value=loc(a.getTime());$("b2").value=loc(b.getTime())}
-$("now").onclick=now;$("bj").onchange=dayMode;$("bcancel").onclick=function(){endEdit();$("bm").value="";$("bmsg").textContent="";now()};now();
+$("now").onclick=now;$("pvf").onclick=function(){pv="f";render()};$("pvj").onclick=function(){pv="j";render()};$("dprev").onclick=function(){stepDay(-1)};$("dnext").onclick=function(){stepDay(1)};$("dtoday").onclick=function(){var x=new Date();x.setHours(0,0,0,0);pd=x.getTime();render()};$("dd").onchange=function(){if($("dd").value){pd=new Date($("dd").value+"T00:00").getTime();render()}};$("bj").onchange=dayMode;$("bcancel").onclick=function(){endEdit();$("bm").value="";$("bmsg").textContent="";now()};now();
 function msg(id,t,ok){var m=$(id);m.textContent=t;m.className="msg "+(ok?"ok":"bad")}
 $("bgo").onclick=function(){var v=$("bv").value,p=$("bs").value,s,e;
 if($("bj").checked){var dj=$("b0").value;if(!dj)return msg("bmsg","Choisissez le jour.");s=new Date(dj+"T07:00").getTime();e=new Date(dj+"T16:00").getTime()}else{s=new Date($("b1").value).getTime();e=new Date($("b2").value).getTime()}
